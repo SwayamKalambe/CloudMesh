@@ -33,11 +33,18 @@ export function useAuth() {
     setUser(result.data.user)
   }
 
+  const signUp = async ({ name, email, password }) => {
+    return apiRequest('/auth/register', {
+      method: 'POST',
+      body: JSON.stringify({ name, email, password }),
+    })
+  }
+
   const signOut = () => {
     clearToken()
     setCurrentToken(null)
     setUser(null)
   }
 
-  return { user, token, ready, signIn, signOut }
+  return { user, token, ready, signIn, signUp, signOut }
 }

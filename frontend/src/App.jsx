@@ -19,7 +19,7 @@ const pageFromHash = () => {
 }
 
 function App() {
-  const { user, token, ready, signIn, signOut } = useAuth()
+  const { user, token, ready, signIn, signUp, signOut } = useAuth()
   const [page, setPage] = useState(pageFromHash)
 
   useEffect(() => {
@@ -53,7 +53,7 @@ function App() {
     return <main className="grid min-h-screen place-items-center text-sm text-slate-500">Checking your session…</main>
   }
 
-  if (!user || !token) return <LoginPage onSignIn={signIn} />
+  if (!user || !token) return <LoginPage onSignIn={signIn} onSignUp={signUp} />
 
   return (
     <AppLayout user={user} onSignOut={handleSignOut} page={page} onNavigate={navigate}>

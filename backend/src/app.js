@@ -20,7 +20,7 @@ const allowedOrigins = (process.env.CORS_ORIGINS || "")
     .filter(Boolean);
 
 if (process.env.NODE_ENV !== "production") {
-    allowedOrigins.push("http://localhost:5173", "http://127.0.0.1:5173");
+    allowedOrigins.push("http://localhost:5173", "http://127.0.0.1:5173", "http://65.0.105.140");
 }
 
 // Global middleware

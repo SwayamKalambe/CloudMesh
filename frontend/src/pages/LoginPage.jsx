@@ -2,19 +2,31 @@ import { useState } from 'react'
 import { ArrowRight, Eye, EyeOff, ShieldCheck, Waves } from 'lucide-react'
 import Brand from '../components/Brand.jsx'
 
-export default function LoginPage({ onSignIn }) {
+export default function LoginPage({ onSignIn, onSignUp }) {
+  const [mode, setMode] = useState('login')
+  const [name, setName] = useState('')
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
   const [showPassword, setShowPassword] = useState(false)
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState('')
+  const [success, setSuccess] = useState('')
+  const isSignUp = mode === 'signup'
 
   const handleSubmit = async (event) => {
     event.preventDefault()
     setError('')
+    setSuccess('')
     setLoading(true)
     try {
-      await onSignIn({ email, password })
+      if (isSignUp) {
+        await onSignUp({ name, email, password })
+        setMode('login')
+        setPassword('')
+        setSuccess('Account created. Sign in with your new account.')
+      } else {
+        await onSignIn({ email, password })
+      }
     } catch (requestError) {
       setError(requestError.message || 'Could not reach CloudMesh. Check that the backend is running.')
     } finally {
@@ -43,11 +55,17 @@ export default function LoginPage({ onSignIn }) {
           <div className="mb-12 lg:hidden"><Brand light /></div>
           <div className="mb-9">
             <div className="mb-5 grid h-12 w-12 place-items-center rounded-2xl border border-white/[0.08] bg-white/[0.04] text-cyan-300"><ShieldCheck size={23} strokeWidth={1.7} /></div>
-            <p className="text-xs font-semibold uppercase tracking-[0.22em] text-cyan-300">Welcome back</p>
-            <h2 className="mt-3 text-3xl font-semibold tracking-tight text-white">Sign in to CloudMesh</h2>
-            <p className="mt-2 text-sm leading-6 text-slate-400">Enter your account details to open your workspace.</p>
+            <p className="text-xs font-semibold uppercase tracking-[0.22em] text-cyan-300">{isSignUp ? 'Get started' : 'Welcome back'}</p>
+            <h2 className="mt-3 text-3xl font-semibold tracking-tight text-white">{isSignUp ? 'Create your account' : 'Sign in to CloudMesh'}</h2>
+            <p className="mt-2 text-sm leading-6 text-slate-400">{isSignUp ? 'Create an account to open your cloud workspace.' : 'Enter your account details to open your workspace.'}</p>
           </div>
           <form onSubmit={handleSubmit} className="space-y-5">
+            {isSignUp && (
+              <div>
+                <label htmlFor="name" className="mb-2 block text-xs font-semibold text-slate-300">Full name</label>
+                <input id="name" type="text" autoComplete="name" minLength={2} maxLength={50} required value={name} onChange={(event) => setName(event.target.value)} placeholder="Your name" className="w-full rounded-xl border border-white/[0.1] bg-[#0d1522] px-4 py-3.5 text-sm text-slate-100 outline-none transition placeholder:text-slate-600 focus:border-cyan-400/60 focus:ring-4 focus:ring-cyan-400/[0.08]" />
+              </div>
+            )}
             <div>
               <label htmlFor="email" className="mb-2 block text-xs font-semibold text-slate-300">Email address</label>
               <input id="email" type="email" autoComplete="email" required value={email} onChange={(event) => setEmail(event.target.value)} placeholder="you@company.com" className="w-full rounded-xl border border-white/[0.1] bg-[#0d1522] px-4 py-3.5 text-sm text-slate-100 outline-none transition placeholder:text-slate-600 focus:border-cyan-400/60 focus:ring-4 focus:ring-cyan-400/[0.08]" />
@@ -55,17 +73,32 @@ export default function LoginPage({ onSignIn }) {
             <div>
               <div className="mb-2 flex items-center justify-between"><label htmlFor="password" className="block text-xs font-semibold text-slate-300">Password</label></div>
               <div className="relative">
-                <input id="password" type={showPassword ? 'text' : 'password'} autoComplete="current-password" required value={password} onChange={(event) => setPassword(event.target.value)} placeholder="Enter your password" className="w-full rounded-xl border border-white/[0.1] bg-[#0d1522] px-4 py-3.5 pr-12 text-sm text-slate-100 outline-none transition placeholder:text-slate-600 focus:border-cyan-400/60 focus:ring-4 focus:ring-cyan-400/[0.08]" />
+                <input id="password" type={showPassword ? 'text' : 'password'} autoComplete={isSignUp ? 'new-password' : 'current-password'} minLength={isSignUp ? 8 : undefined} required value={password} onChange={(event) => setPassword(event.target.value)} placeholder={isSignUp ? 'At least 8 characters' : 'Enter your password'} className="w-full rounded-xl border border-white/[0.1] bg-[#0d1522] px-4 py-3.5 pr-12 text-sm text-slate-100 outline-none transition placeholder:text-slate-600 focus:border-cyan-400/60 focus:ring-4 focus:ring-cyan-400/[0.08]" />
                 <button type="button" onClick={() => setShowPassword((visible) => !visible)} aria-label={showPassword ? 'Hide password' : 'Show password'} className="absolute inset-y-0 right-0 grid w-12 place-items-center text-slate-500 transition hover:text-slate-200">
                   {showPassword ? <EyeOff size={17} /> : <Eye size={17} />}
                 </button>
               </div>
             </div>
             {error && <p role="alert" className="rounded-xl border border-rose-400/20 bg-rose-400/[0.07] px-4 py-3 text-sm text-rose-300">{error}</p>}
+            {success && <p role="status" className="rounded-xl border border-emerald-400/20 bg-emerald-400/[0.07] px-4 py-3 text-sm text-emerald-300">{success}</p>}
             <button type="submit" disabled={loading} className="group flex w-full items-center justify-between rounded-xl bg-cyan-400 px-5 py-3.5 text-sm font-bold text-slate-950 transition hover:bg-cyan-300 disabled:cursor-wait disabled:opacity-60">
-              <span>{loading ? 'Signing in…' : 'Continue to workspace'}</span><ArrowRight size={17} className="transition group-hover:translate-x-0.5" />
+              <span>{loading ? (isSignUp ? 'Creating account…' : 'Signing in…') : (isSignUp ? 'Create account' : 'Continue to workspace')}</span><ArrowRight size={17} className="transition group-hover:translate-x-0.5" />
             </button>
           </form>
+          <p className="mt-6 text-center text-sm text-slate-500">
+            {isSignUp ? 'Already have an account?' : 'New to CloudMesh?'}{' '}
+            <button
+              type="button"
+              onClick={() => {
+                setMode(isSignUp ? 'login' : 'signup')
+                setError('')
+                setSuccess('')
+              }}
+              className="font-semibold text-cyan-300 transition hover:text-cyan-200"
+            >
+              {isSignUp ? 'Sign in' : 'Create an account'}
+            </button>
+          </p>
           <div className="mt-8 flex items-start gap-2.5 border-t border-white/[0.07] pt-6 text-xs leading-5 text-slate-500"><ShieldCheck size={15} className="mt-0.5 shrink-0 text-emerald-400" /></div>
         </div>
       </section>
