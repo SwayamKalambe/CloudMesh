@@ -1,15 +1,6 @@
 import { useMemo } from 'react'
 import { Archive, Boxes, Database, Info } from 'lucide-react'
-import {
-  Area, AreaChart, CartesianGrid, Line, LineChart, ResponsiveContainer,
-  Tooltip, XAxis, YAxis,
-} from 'recharts'
-
-const axisProps = {
-  tick: { fill: '#64748b', fontSize: 10 },
-  axisLine: false,
-  tickLine: false,
-}
+import EChart from './EChart.jsx'
 
 export default function S3MetricCharts({ buckets, selectedBucket, onSelectBucket, region, metrics, loading, error }) {
   const chartData = useMemo(() => {
@@ -34,6 +25,33 @@ export default function S3MetricCharts({ buckets, selectedBucket, onSelectBucket
 
   const latestPoint = chartData.at(-1)
   const showEmpty = !loading && !error && buckets.length > 0 && chartData.length === 0
+  const axisStyle = {
+    axisLine: { lineStyle: { color: '#ffffff12' } },
+    axisTick: { show: false },
+    axisLabel: { color: '#64748b', fontSize: 9, hideOverlap: true },
+  }
+  const tooltipStyle = {
+    trigger: 'axis',
+    backgroundColor: '#111b2a',
+    borderColor: '#ffffff1a',
+    textStyle: { color: '#e2e8f0', fontSize: 11 },
+  }
+  const storageOption = {
+    color: ['#a78bfa'],
+    tooltip: { ...tooltipStyle, valueFormatter: (value) => `${Number(value).toFixed(2)} GiB` },
+    grid: { left: 8, right: 12, top: 14, bottom: 8, containLabel: true },
+    xAxis: { type: 'category', boundaryGap: false, data: chartData.map((point) => point.date), ...axisStyle },
+    yAxis: { type: 'value', axisLabel: axisStyle.axisLabel, splitLine: { lineStyle: { color: '#ffffff0b' } } },
+    series: [{ name: 'Bucket size', type: 'line', smooth: true, showSymbol: false, connectNulls: true, data: chartData.map((point) => point.storageGiB), lineStyle: { width: 2.5 }, areaStyle: { opacity: 0.12 } }],
+  }
+  const objectsOption = {
+    color: ['#34d399'],
+    tooltip: { ...tooltipStyle, valueFormatter: (value) => Math.round(value).toLocaleString() },
+    grid: { left: 8, right: 12, top: 14, bottom: 8, containLabel: true },
+    xAxis: { type: 'category', boundaryGap: false, data: chartData.map((point) => point.date), ...axisStyle },
+    yAxis: { type: 'value', axisLabel: axisStyle.axisLabel, splitLine: { lineStyle: { color: '#ffffff0b' } } },
+    series: [{ name: 'Objects', type: 'line', smooth: true, showSymbol: false, connectNulls: true, data: chartData.map((point) => point.objectCount ?? null), lineStyle: { width: 2.5 }, areaStyle: { opacity: 0.08 } }],
+  }
 
   return (
     <section className="rounded-2xl border border-white/[0.07] bg-[#101927] p-5 sm:p-6">
@@ -59,10 +77,10 @@ export default function S3MetricCharts({ buckets, selectedBucket, onSelectBucket
           </div>
           <div className="grid gap-5 xl:grid-cols-2">
             <div className="min-w-0 rounded-xl bg-[#0b1220] px-3 pt-4"><div className="mb-2 px-2 text-xs font-medium text-slate-400">Bucket size <span className="text-slate-600">GiB</span></div>
-              <ResponsiveContainer width="100%" height={210}><AreaChart data={chartData} margin={{ top: 8, right: 8, bottom: 0, left: -18 }}><defs><linearGradient id="s3StorageFill" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stopColor="#a78bfa" stopOpacity={0.25} /><stop offset="95%" stopColor="#a78bfa" stopOpacity={0} /></linearGradient></defs><CartesianGrid stroke="#ffffff0b" vertical={false} /><XAxis dataKey="date" {...axisProps} /><YAxis {...axisProps} /><Tooltip contentStyle={{ background: '#111b2a', border: '1px solid #ffffff18', borderRadius: 10, color: '#e2e8f0', fontSize: 12 }} /><Area type="monotone" dataKey="storageGiB" name="Bucket size" stroke="#a78bfa" strokeWidth={2} fill="url(#s3StorageFill)" connectNulls /></AreaChart></ResponsiveContainer>
+              <EChart option={storageOption} height={210} />
             </div>
             <div className="min-w-0 rounded-xl bg-[#0b1220] px-3 pt-4"><div className="mb-2 px-2 text-xs font-medium text-slate-400">Object count</div>
-              <ResponsiveContainer width="100%" height={210}><LineChart data={chartData} margin={{ top: 8, right: 8, bottom: 0, left: -18 }}><CartesianGrid stroke="#ffffff0b" vertical={false} /><XAxis dataKey="date" {...axisProps} /><YAxis {...axisProps} /><Tooltip contentStyle={{ background: '#111b2a', border: '1px solid #ffffff18', borderRadius: 10, color: '#e2e8f0', fontSize: 12 }} /><Line type="monotone" dataKey="objectCount" name="Objects" stroke="#34d399" strokeWidth={2} dot={false} connectNulls /></LineChart></ResponsiveContainer>
+              <EChart option={objectsOption} height={210} />
             </div>
           </div>
           <div className="mt-4 flex items-start gap-2 text-[11px] leading-5 text-slate-600"><Info size={13} className="mt-0.5 shrink-0" /><p>Storage metrics update once per day. Request metrics are outside this view.</p></div>

@@ -1,7 +1,30 @@
-import { ArrowRight, Cloud, CloudCog, Globe2, Server } from 'lucide-react'
+import { ArrowRight, Cloud, CloudCog, Server, Sparkles } from 'lucide-react'
 import { useCloudResources } from '../hooks/useCloudResources.js'
+import { cloudThemes } from '../config/cloudTheme.js'
 
-export default function DashboardPage({ token, onOpenAWS }) {
+const providers = [
+  {
+    id: 'aws', name: cloudThemes.aws.name,
+    description: 'Live inventory and CloudWatch metrics for your AWS account.',
+    icon: CloudCog,
+    color: cloudThemes.aws.accent,
+    label: 'Connected provider',
+  },
+  {
+    id: 'gcp', name: cloudThemes.gcp.name, label: 'Sample workspace',
+    description: 'Explore a sample cloud operations workspace and service inventory.',
+    icon: Cloud,
+    color: cloudThemes.gcp.accent,
+  },
+  {
+    id: 'azure', name: cloudThemes.azure.name, label: 'Sample workspace',
+    description: 'Preview Azure-style service health, usage, and resource metrics.',
+    icon: Cloud,
+    color: cloudThemes.azure.accent,
+  },
+]
+
+export default function DashboardPage({ token, onOpenProvider }) {
   const { counts, loading } = useCloudResources(token)
   const values = Object.values(counts).filter((count) => count !== null)
   const total = values.length === Object.keys(counts).length
@@ -18,36 +41,44 @@ export default function DashboardPage({ token, onOpenAWS }) {
 
       <section aria-labelledby="providers-heading">
         <div className="mb-4"><h2 id="providers-heading" className="text-lg font-semibold text-white">Cloud providers</h2><p className="mt-1 text-xs text-slate-500">Provider-specific services stay organized as your workspace grows.</p></div>
-        <div className="grid gap-4 xl:grid-cols-2">
-          <button type="button" onClick={onOpenAWS} className="group relative overflow-hidden rounded-3xl border border-orange-300/[0.18] bg-gradient-to-br from-[#241b17] via-[#171b24] to-[#101725] p-6 text-left transition hover:-translate-y-0.5 hover:border-orange-300/30 sm:p-8">
-            <div className="absolute -right-10 -top-16 h-64 w-64 rounded-full bg-orange-400/[0.08] blur-3xl transition group-hover:bg-orange-400/[0.13]" />
-            <div className="relative flex flex-col justify-between gap-10 sm:flex-row sm:items-end">
-              <div>
-                <div className="flex items-center gap-3">
-                  <div className="grid h-12 w-12 place-items-center rounded-2xl border border-orange-300/15 bg-orange-300/[0.09] text-orange-300"><CloudCog size={23} /></div>
-                  <div><p className="text-xs font-semibold uppercase tracking-[0.18em] text-orange-200/70">Connected provider</p><h3 className="mt-1 text-2xl font-semibold text-white">Amazon Web Services</h3></div>
+        <div className="grid gap-4 xl:grid-cols-3">
+          {providers.map((provider) => {
+            const Icon = provider.icon
+            return (
+              <button
+                key={provider.id}
+                type="button"
+                onClick={() => onOpenProvider(provider.id)}
+                className="group relative flex min-h-64 flex-col justify-between overflow-hidden rounded-3xl border border-white/[0.08] bg-gradient-to-br from-[#172131] via-[#131a28] to-[#101725] p-5 text-left transition hover:-translate-y-0.5 hover:border-white/[0.16] sm:p-6"
+              >
+                <div className="absolute -right-10 -top-16 h-52 w-52 rounded-full bg-white/[0.035] blur-3xl transition group-hover:bg-white/[0.06]" />
+                <div className="relative">
+                  <div className="flex items-center justify-between gap-3">
+                    <div className="grid h-11 w-11 place-items-center rounded-2xl border border-white/[0.1] bg-white/[0.04]" style={{ color: provider.color }}>
+                      <Icon size={21} />
+                    </div>
+                    {provider.id === 'aws'
+                      ? <span className="rounded-full border border-emerald-300/15 bg-emerald-300/[0.07] px-2.5 py-1 text-[10px] font-semibold text-emerald-200">LIVE</span>
+                      : <span className="inline-flex items-center gap-1 rounded-full border border-amber-300/15 bg-amber-300/[0.06] px-2.5 py-1 text-[10px] font-semibold text-amber-200"><Sparkles size={11} />SAMPLE</span>}
+                  </div>
+                  <p className="mt-5 text-[10px] font-semibold uppercase tracking-[0.18em]" style={{ color: provider.color }}>{provider.label || provider.name}</p>
+                  <h3 className="mt-1.5 text-xl font-semibold text-white">{provider.name}</h3>
+                  <p className="mt-2 text-xs leading-5 text-slate-400">{provider.description}</p>
                 </div>
-                <p className="mt-5 max-w-lg text-sm leading-6 text-slate-400">Browse infrastructure and usage information from the AWS region configured for CloudMesh.</p>
-              </div>
-              <div className="flex shrink-0 items-center gap-2 text-sm font-semibold text-orange-200">Open AWS <ArrowRight size={16} className="transition group-hover:translate-x-1" /></div>
-            </div>
-          </button>
-
-          <div className="relative overflow-hidden rounded-3xl border border-white/[0.07] bg-[#101927] p-6 sm:p-8">
-            <div className="flex items-center gap-3">
-              <div className="grid h-12 w-12 place-items-center rounded-2xl border border-white/[0.08] bg-white/[0.035] text-slate-500"><Globe2 size={22} /></div>
-              <div><p className="text-xs font-semibold uppercase tracking-[0.18em] text-slate-600">Planned provider</p><h3 className="mt-1 text-2xl font-semibold text-slate-400">Google Cloud</h3></div>
-            </div>
-            <p className="mt-5 max-w-lg text-sm leading-6 text-slate-600">Couldn't setup GCP because of Payment issue from google server side :/</p>
-            <span className="mt-6 inline-flex items-center gap-2 rounded-full border border-white/[0.08] bg-white/[0.025] px-3 py-1.5 text-xs font-medium text-slate-500"><Cloud size={13} />Coming later</span>
-          </div>
+                <div className="relative mt-6 flex items-center justify-between border-t border-white/[0.07] pt-4 text-xs font-semibold text-slate-300">
+                  <span>{provider.id === 'aws' ? 'Open live services' : 'Explore sample workspace'}</span>
+                  <ArrowRight size={15} className="transition group-hover:translate-x-1" style={{ color: provider.color }} />
+                </div>
+              </button>
+            )
+          })}
         </div>
       </section>
 
       <section>
         <div className="rounded-2xl border border-white/[0.07] bg-[#101927] p-5 sm:p-6">
           <div className="flex items-center gap-3">
-            <div className="grid h-10 w-10 place-items-center rounded-xl bg-cyan-400/[0.08] text-cyan-300">
+            <div className="grid h-10 w-10 place-items-center rounded-xl bg-orange-300/[0.08]" style={{ color: cloudThemes.aws.accent }}>
               <Server size={18} />
             </div>
             <div>
@@ -62,8 +93,9 @@ export default function DashboardPage({ token, onOpenAWS }) {
             </p>
             <button
               type="button"
-              onClick={onOpenAWS}
-              className="inline-flex items-center gap-2 text-xs font-semibold text-cyan-300 transition hover:text-cyan-200"
+              onClick={() => onOpenProvider('aws')}
+              className="inline-flex items-center gap-2 text-xs font-semibold transition hover:brightness-125"
+              style={{ color: cloudThemes.aws.accent }}
             >
               Explore AWS <ArrowRight size={14} />
             </button>
