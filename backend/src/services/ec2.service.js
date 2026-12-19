@@ -3,14 +3,9 @@ import {
     EC2Client,
     DescribeInstancesCommand
 } from "@aws-sdk/client-ec2";
+import { getAwsClientConfig } from "../config/awsClientConfig.js";
 
-const ec2Client = new EC2Client({
-    region: process.env.AWS_REGION || "ap-south-1",
-    credentials: {
-        accessKeyId: process.env.AWS_ACCESS_KEY_ID,
-        secretAccessKey: process.env.AWS_SECRET_ACCESS_KEY
-    }
-});
+const ec2Client = new EC2Client(getAwsClientConfig());
 
 // Get EC2 instances
 const getEC2Instances = async () => {

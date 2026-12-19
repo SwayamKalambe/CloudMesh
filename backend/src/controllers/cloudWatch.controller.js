@@ -1,4 +1,7 @@
-import { getEC2Metrics } from "../services/cloudWatch.service.js";
+import {
+    getEC2Metrics,
+    getS3BucketMetrics
+} from "../services/cloudWatch.service.js";
 
 const getInstanceMetrics = async (req, res) => {
     const { instanceId } = req.params;
@@ -10,8 +13,16 @@ const getInstanceMetrics = async (req, res) => {
         });
     }
 
+    const periodSeconds = Number(req.query.period || 300);
+    if (periodSeconds !== 300) {
+        return res.status(400).json({
+            success: false,
+            message: "Metric period is fixed at 300 seconds for basic monitoring"
+        });
+    }
+
     try {
-        const metrics = await getEC2Metrics(instanceId);
+        const metrics = await getEC2Metrics(instanceId, periodSeconds);
 
         return res.status(200).json({
             success: true,
@@ -28,4 +39,30 @@ const getInstanceMetrics = async (req, res) => {
     }
 };
 
-export { getInstanceMetrics };
+const getBucketMetrics = async (req, res) => {
+    const { bucketName } = req.params;
+
+    if (!bucketName || bucketName.length < 3 || bucketName.length > 63) {
+        return res.status(400).json({
+            success: false,
+            message: "A valid S3 bucket name is required"
+        });
+    }
+
+    try {
+        const metrics = await getS3BucketMetrics(bucketName);
+        return res.status(200).json({
+            success: true,
+            message: "S3 CloudWatch metrics fetched successfully",
+            data: metrics
+        });
+    } catch (error) {
+        console.error("S3 CloudWatch metrics fetch failed:", error.message);
+        return res.status(500).json({
+            success: false,
+            message: "Failed to fetch S3 CloudWatch metrics"
+        });
+    }
+};
+
+export { getBucketMetrics, getInstanceMetrics };

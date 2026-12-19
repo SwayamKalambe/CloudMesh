@@ -1,17 +1,14 @@
 import {
     CloudWatchClient,
+    GetMetricDataCommand,
     GetMetricStatisticsCommand
 } from "@aws-sdk/client-cloudwatch";
+import { getS3BucketRegion } from "./s3.service.js";
+import { getAwsClientConfig } from "../config/awsClientConfig.js";
 
-const cloudWatchClient = new CloudWatchClient({
-    region: process.env.AWS_REGION || "ap-south-1",
-    credentials: {
-        accessKeyId: process.env.AWS_ACCESS_KEY_ID,
-        secretAccessKey: process.env.AWS_SECRET_ACCESS_KEY
-    }
-});
+const cloudWatchClient = new CloudWatchClient(getAwsClientConfig());
 
-const getEC2Metrics = async (instanceId) => {
+const getEC2Metrics = async (instanceId, periodSeconds = 300) => {
     const endTime = new Date();
     const startTime = new Date(endTime.getTime() - 60 * 60 * 1000);
     const metricNames = ["CPUUtilization", "NetworkIn", "NetworkOut"];
@@ -30,7 +27,7 @@ const getEC2Metrics = async (instanceId) => {
                     ],
                     StartTime: startTime,
                     EndTime: endTime,
-                    Period: 300,
+                    Period: periodSeconds,
                     Statistics: ["Average"]
                 })
             );
@@ -49,11 +46,125 @@ const getEC2Metrics = async (instanceId) => {
 
     return {
         instanceId,
-        periodSeconds: 300,
+        periodSeconds,
         startTime,
         endTime,
         metrics
     };
 };
 
-export { getEC2Metrics };
+const s3StorageTypes = [
+    "StandardStorage",
+    "StandardIAStorage",
+    "StandardIASizeOverhead",
+    "StandardIAObjectOverhead",
+    "OneZoneIAStorage",
+    "OneZoneIASizeOverhead",
+    "GlacierStorage",
+    "GlacierObjectOverhead",
+    "GlacierS3ObjectOverhead",
+    "GlacierStagingStorage",
+    "DeepArchiveStorage",
+    "DeepArchiveObjectOverhead",
+    "DeepArchiveS3ObjectOverhead",
+    "DeepArchiveStagingStorage",
+    "GlacierInstantRetrievalStorage",
+    "GlacierIRSizeOverhead",
+    "IntelligentTieringFAStorage",
+    "IntelligentTieringIAStorage",
+    "IntelligentTieringAIAStorage",
+    "IntelligentTieringAAStorage",
+    "IntelligentTieringDAAStorage",
+    "IntAAObjectOverhead",
+    "IntAAS3ObjectOverhead",
+    "IntDAAObjectOverhead",
+    "IntDAAS3ObjectOverhead",
+    "ReducedRedundancyStorage",
+    "ExpressOneZoneStorage"
+];
+
+const getS3BucketMetrics = async (bucketName) => {
+    const region = await getS3BucketRegion(bucketName);
+    const s3CloudWatchClient = new CloudWatchClient(getAwsClientConfig(region));
+    const endTime = new Date();
+    const startTime = new Date(endTime.getTime() - 7 * 24 * 60 * 60 * 1000);
+    const queries = s3StorageTypes.map((storageType, index) => ({
+        Id: `size${index}`,
+        MetricStat: {
+            Metric: {
+                Namespace: "AWS/S3",
+                MetricName: "BucketSizeBytes",
+                Dimensions: [
+                    { Name: "BucketName", Value: bucketName },
+                    { Name: "StorageType", Value: storageType }
+                ]
+            },
+            Period: 86400,
+            Stat: "Average"
+        },
+        ReturnData: true
+    }));
+    queries.push({
+        Id: "objects",
+        MetricStat: {
+            Metric: {
+                Namespace: "AWS/S3",
+                MetricName: "NumberOfObjects",
+                Dimensions: [
+                    { Name: "BucketName", Value: bucketName },
+                    { Name: "StorageType", Value: "AllStorageTypes" }
+                ]
+            },
+            Period: 86400,
+            Stat: "Average"
+        },
+        ReturnData: true
+    });
+
+    const response = await s3CloudWatchClient.send(
+        new GetMetricDataCommand({
+            StartTime: startTime,
+            EndTime: endTime,
+            MetricDataQueries: queries
+        })
+    );
+    const resultById = new Map(
+        (response.MetricDataResults || []).map((result) => [result.Id, result])
+    );
+
+    const storageMetrics = s3StorageTypes.map((storageType, index) => {
+        const result = resultById.get(`size${index}`);
+        return {
+            metricName: "BucketSizeBytes",
+            storageType,
+            dataPoints: (result?.Timestamps || []).map((timestamp, pointIndex) => ({
+                timestamp,
+                average: result.Values?.[pointIndex],
+                unit: "Bytes"
+            }))
+        };
+    });
+    const objectResult = resultById.get("objects");
+
+    return {
+        bucketName,
+        region,
+        periodSeconds: 86400,
+        startTime,
+        endTime,
+        metrics: [
+            ...storageMetrics,
+            {
+                metricName: "NumberOfObjects",
+                storageType: "AllStorageTypes",
+                dataPoints: (objectResult?.Timestamps || []).map((timestamp, pointIndex) => ({
+                    timestamp,
+                    average: objectResult.Values?.[pointIndex],
+                    unit: "Count"
+                }))
+            }
+        ]
+    };
+};
+
+export { getEC2Metrics, getS3BucketMetrics };

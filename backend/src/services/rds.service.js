@@ -2,14 +2,9 @@ import {
     DescribeDBInstancesCommand,
     RDSClient
 } from "@aws-sdk/client-rds";
+import { getAwsClientConfig } from "../config/awsClientConfig.js";
 
-const rdsClient = new RDSClient({
-    region: process.env.AWS_REGION || "ap-south-1",
-    credentials: {
-        accessKeyId: process.env.AWS_ACCESS_KEY_ID,
-        secretAccessKey: process.env.AWS_SECRET_ACCESS_KEY
-    }
-});
+const rdsClient = new RDSClient(getAwsClientConfig());
 
 const getRDSInstances = async () => {
     const instances = [];

@@ -7,14 +7,9 @@ import {
     ListServicesCommand,
     ListTasksCommand
 } from "@aws-sdk/client-ecs";
+import { getAwsClientConfig } from "../config/awsClientConfig.js";
 
-const ecsClient = new ECSClient({
-    region: process.env.AWS_REGION || "ap-south-1",
-    credentials: {
-        accessKeyId: process.env.AWS_ACCESS_KEY_ID,
-        secretAccessKey: process.env.AWS_SECRET_ACCESS_KEY
-    }
-});
+const ecsClient = new ECSClient(getAwsClientConfig());
 
 const getAllArns = async (Command, resultKey, input = {}) => {
     const arns = [];

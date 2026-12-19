@@ -1,14 +1,9 @@
 import { GetMetricDataCommand, CloudWatchClient } from "@aws-sdk/client-cloudwatch";
 import { LambdaClient, ListFunctionsCommand } from "@aws-sdk/client-lambda";
+import { getAwsClientConfig } from "../config/awsClientConfig.js";
 
-const region = process.env.AWS_REGION || "ap-south-1";
-const credentials = {
-    accessKeyId: process.env.AWS_ACCESS_KEY_ID,
-    secretAccessKey: process.env.AWS_SECRET_ACCESS_KEY
-};
-
-const lambdaClient = new LambdaClient({ region, credentials });
-const cloudWatchClient = new CloudWatchClient({ region, credentials });
+const lambdaClient = new LambdaClient(getAwsClientConfig());
+const cloudWatchClient = new CloudWatchClient(getAwsClientConfig());
 
 const getLambdaFunctions = async () => {
     const functions = [];

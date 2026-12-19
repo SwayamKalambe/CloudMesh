@@ -3,14 +3,9 @@ import {
     ListBucketsCommand,
     S3Client
 } from "@aws-sdk/client-s3";
+import { getAwsClientConfig } from "../config/awsClientConfig.js";
 
-const s3Client = new S3Client({
-    region: process.env.AWS_REGION || "ap-south-1",
-    credentials: {
-        accessKeyId: process.env.AWS_ACCESS_KEY_ID,
-        secretAccessKey: process.env.AWS_SECRET_ACCESS_KEY
-    }
-});
+const s3Client = new S3Client(getAwsClientConfig());
 
 const getS3Buckets = async () => {
     const response = await s3Client.send(
@@ -46,4 +41,12 @@ const getS3Buckets = async () => {
     return results;
 };
 
-export { getS3Buckets };
+const getS3BucketRegion = async (bucketName) => {
+    const response = await s3Client.send(
+        new GetBucketLocationCommand({ Bucket: bucketName })
+    );
+
+    return response.LocationConstraint || "us-east-1";
+};
+
+export { getS3Buckets, getS3BucketRegion };

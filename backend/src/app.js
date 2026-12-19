@@ -14,23 +14,41 @@ import ebsRoutes from "./routes/ebs.routes.js";
 
 const app = express();
 
+const allowedOrigins = (process.env.CORS_ORIGINS || "")
+    .split(",")
+    .map((origin) => origin.trim())
+    .filter(Boolean);
+
+if (process.env.NODE_ENV !== "production") {
+    allowedOrigins.push("http://localhost:5173", "http://127.0.0.1:5173");
+}
+
 // Global middleware
-app.use(cors());
+app.use(cors({
+    origin(origin, callback) {
+
+        if (!origin || allowedOrigins.includes(origin)) {
+            return callback(null, true);
+        }
+
+        return callback(null, false);
+    }
+}));
 app.use(express.json({ limit: "10kb" }));
 app.use(express.urlencoded({ extended: true, limit: "10kb" }));
 
 // API routes
-app.use("/api/v1/auth", authRoutes);
-app.use("/api/v1/cloud-accounts", cloudAccountRoutes);
-app.use("/api/v1/aws", awsRoutes);
-app.use("/api/v1/ec2", ec2Routes);
-app.use("/api/v1/s3", s3Routes);
-app.use("/api/v1/rds", rdsRoutes);
-app.use("/api/v1/cloudwatch", cloudWatchRoutes);
-app.use("/api/v1/vpc", vpcRoutes);
-app.use("/api/v1/lambda", lambdaRoutes);
-app.use("/api/v1/ecs", ecsRoutes);
-app.use("/api/v1/ebs", ebsRoutes);
+app.use("/auth", authRoutes);
+app.use("/cloud-accounts", cloudAccountRoutes);
+app.use("/aws", awsRoutes);
+app.use("/ec2", ec2Routes);
+app.use("/s3", s3Routes);
+app.use("/rds", rdsRoutes);
+app.use("/cloudwatch", cloudWatchRoutes);
+app.use("/vpc", vpcRoutes);
+app.use("/lambda", lambdaRoutes);
+app.use("/ecs", ecsRoutes);
+app.use("/ebs", ebsRoutes);
 
 
 
