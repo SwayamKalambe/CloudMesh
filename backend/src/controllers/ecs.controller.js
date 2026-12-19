@@ -2,7 +2,7 @@ import { getECSResources } from "../services/ecs.service.js";
 
 const getResources = async (req, res) => {
     try {
-        const resources = await getECSResources();
+        const resources = await getECSResources(req.awsClientConfig);
         return res.status(200).json({
             success: true,
             message: "ECS resources fetched successfully",

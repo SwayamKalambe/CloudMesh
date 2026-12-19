@@ -3,7 +3,7 @@ import { getEC2Instances } from "../services/ec2.service.js";
 
 const getInstances = async (req, res) => {
     try {
-        const instances = await getEC2Instances();
+        const instances = await getEC2Instances(req.awsClientConfig);
 
         return res.status(200).json({
             success: true,

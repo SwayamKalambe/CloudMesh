@@ -6,9 +6,8 @@ import {
 import { getS3BucketRegion } from "./s3.service.js";
 import { getAwsClientConfig } from "../config/awsClientConfig.js";
 
-const cloudWatchClient = new CloudWatchClient(getAwsClientConfig());
-
-const getEC2Metrics = async (instanceId, periodSeconds = 300) => {
+const getEC2Metrics = async (instanceId, periodSeconds = 300, clientConfig = getAwsClientConfig()) => {
+    const cloudWatchClient = new CloudWatchClient(clientConfig);
     const endTime = new Date();
     const startTime = new Date(endTime.getTime() - 60 * 60 * 1000);
     const metricNames = ["CPUUtilization", "NetworkIn", "NetworkOut"];
@@ -83,9 +82,9 @@ const s3StorageTypes = [
     "ExpressOneZoneStorage"
 ];
 
-const getS3BucketMetrics = async (bucketName) => {
-    const region = await getS3BucketRegion(bucketName);
-    const s3CloudWatchClient = new CloudWatchClient(getAwsClientConfig(region));
+const getS3BucketMetrics = async (bucketName, clientConfig = getAwsClientConfig()) => {
+    const region = await getS3BucketRegion(bucketName, clientConfig);
+    const s3CloudWatchClient = new CloudWatchClient({ ...clientConfig, region });
     const endTime = new Date();
     const startTime = new Date(endTime.getTime() - 7 * 24 * 60 * 60 * 1000);
     const queries = s3StorageTypes.map((storageType, index) => ({

@@ -5,9 +5,8 @@ import {
 } from "@aws-sdk/client-s3";
 import { getAwsClientConfig } from "../config/awsClientConfig.js";
 
-const s3Client = new S3Client(getAwsClientConfig());
-
-const getS3Buckets = async () => {
+const getS3Buckets = async (clientConfig = getAwsClientConfig()) => {
+    const s3Client = new S3Client(clientConfig);
     const response = await s3Client.send(
         new ListBucketsCommand({})
     );
@@ -41,7 +40,8 @@ const getS3Buckets = async () => {
     return results;
 };
 
-const getS3BucketRegion = async (bucketName) => {
+const getS3BucketRegion = async (bucketName, clientConfig = getAwsClientConfig()) => {
+    const s3Client = new S3Client(clientConfig);
     const response = await s3Client.send(
         new GetBucketLocationCommand({ Bucket: bucketName })
     );

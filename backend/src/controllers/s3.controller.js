@@ -2,7 +2,7 @@ import { getS3Buckets } from "../services/s3.service.js";
 
 const getBuckets = async (req, res) => {
     try {
-        const buckets = await getS3Buckets();
+        const buckets = await getS3Buckets(req.awsClientConfig);
 
         return res.status(200).json({
             success: true,

@@ -2,7 +2,7 @@ import { getRDSInstances } from "../services/rds.service.js";
 
 const getInstances = async (req, res) => {
     try {
-        const instances = await getRDSInstances();
+        const instances = await getRDSInstances(req.awsClientConfig);
 
         return res.status(200).json({
             success: true,

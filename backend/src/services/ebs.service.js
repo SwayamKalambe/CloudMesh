@@ -4,9 +4,8 @@ import {
 } from "@aws-sdk/client-ec2";
 import { getAwsClientConfig } from "../config/awsClientConfig.js";
 
-const ec2Client = new EC2Client(getAwsClientConfig());
-
-const getEBSVolumes = async () => {
+const getEBSVolumes = async (clientConfig = getAwsClientConfig()) => {
+    const ec2Client = new EC2Client(clientConfig);
     const volumes = [];
     let nextToken;
 

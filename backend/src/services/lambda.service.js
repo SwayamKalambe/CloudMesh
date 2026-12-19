@@ -2,10 +2,9 @@ import { GetMetricDataCommand, CloudWatchClient } from "@aws-sdk/client-cloudwat
 import { LambdaClient, ListFunctionsCommand } from "@aws-sdk/client-lambda";
 import { getAwsClientConfig } from "../config/awsClientConfig.js";
 
-const lambdaClient = new LambdaClient(getAwsClientConfig());
-const cloudWatchClient = new CloudWatchClient(getAwsClientConfig());
-
-const getLambdaFunctions = async () => {
+const getLambdaFunctions = async (clientConfig = getAwsClientConfig()) => {
+    const lambdaClient = new LambdaClient(clientConfig);
+    const cloudWatchClient = new CloudWatchClient(clientConfig);
     const functions = [];
     let marker;
 

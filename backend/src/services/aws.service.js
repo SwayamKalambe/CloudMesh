@@ -5,9 +5,8 @@ import {
 } from "@aws-sdk/client-sts";
 import { getAwsClientConfig } from "../config/awsClientConfig.js";
 
-const stsClient = new STSClient(getAwsClientConfig());
-
-const verifyAwsConnection = async () => {
+const verifyAwsConnection = async (clientConfig = getAwsClientConfig()) => {
+    const stsClient = new STSClient(clientConfig);
     const response = await stsClient.send(
         new GetCallerIdentityCommand({})
     );

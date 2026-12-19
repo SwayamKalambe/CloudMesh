@@ -1,6 +1,7 @@
 import express from "express";
 
 import authenticate from "../middleware/auth.middleware.js";
+import resolveAwsAccount from "../middleware/awsAccount.middleware.js";
 import {
     getBucketMetrics,
     getInstanceMetrics
@@ -8,7 +9,7 @@ import {
 
 const router = express.Router();
 
-router.use(authenticate);
+router.use(authenticate, resolveAwsAccount);
 
 router.get("/ec2/instances/:instanceId/metrics", getInstanceMetrics);
 router.get("/s3/buckets/:bucketName/metrics", getBucketMetrics);

@@ -31,6 +31,16 @@ const cloudAccountSchema = new mongoose.Schema(
             trim: true
         },
 
+        roleArn: {
+            type: String,
+            trim: true
+        },
+
+        externalId: {
+            type: String,
+            select: false
+        },
+
         isActive: {
             type: Boolean,
             default: true

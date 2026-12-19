@@ -2,7 +2,7 @@ import { getVPCResources } from "../services/vpc.service.js";
 
 const getResources = async (req, res) => {
     try {
-        const resources = await getVPCResources();
+        const resources = await getVPCResources(req.awsClientConfig);
 
         return res.status(200).json({
             success: true,

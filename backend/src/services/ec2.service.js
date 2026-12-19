@@ -5,10 +5,9 @@ import {
 } from "@aws-sdk/client-ec2";
 import { getAwsClientConfig } from "../config/awsClientConfig.js";
 
-const ec2Client = new EC2Client(getAwsClientConfig());
-
 // Get EC2 instances
-const getEC2Instances = async () => {
+const getEC2Instances = async (clientConfig = getAwsClientConfig()) => {
+    const ec2Client = new EC2Client(clientConfig);
     const command = new DescribeInstancesCommand({});
 
     const response = await ec2Client.send(command);

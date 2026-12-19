@@ -9,9 +9,7 @@ import {
 } from "@aws-sdk/client-ecs";
 import { getAwsClientConfig } from "../config/awsClientConfig.js";
 
-const ecsClient = new ECSClient(getAwsClientConfig());
-
-const getAllArns = async (Command, resultKey, input = {}) => {
+const getAllArns = async (ecsClient, Command, resultKey, input = {}) => {
     const arns = [];
     let nextToken;
     do {
@@ -22,8 +20,9 @@ const getAllArns = async (Command, resultKey, input = {}) => {
     return arns;
 };
 
-const getECSResources = async () => {
-    const clusterArns = await getAllArns(ListClustersCommand, "clusterArns");
+const getECSResources = async (clientConfig = getAwsClientConfig()) => {
+    const ecsClient = new ECSClient(clientConfig);
+    const clusterArns = await getAllArns(ecsClient, ListClustersCommand, "clusterArns");
     const clusters = [];
 
     for (let index = 0; index < clusterArns.length; index += 100) {
@@ -37,7 +36,7 @@ const getECSResources = async () => {
     const services = [];
     const tasks = [];
     for (const cluster of clusters) {
-        const serviceArns = await getAllArns(ListServicesCommand, "serviceArns", {
+        const serviceArns = await getAllArns(ecsClient, ListServicesCommand, "serviceArns", {
             cluster: cluster.clusterArn
         });
         for (let index = 0; index < serviceArns.length; index += 10) {
@@ -48,7 +47,7 @@ const getECSResources = async () => {
             services.push(...(response.services || []));
         }
 
-        const taskArns = await getAllArns(ListTasksCommand, "taskArns", {
+        const taskArns = await getAllArns(ecsClient, ListTasksCommand, "taskArns", {
             cluster: cluster.clusterArn,
             desiredStatus: "RUNNING"
         });

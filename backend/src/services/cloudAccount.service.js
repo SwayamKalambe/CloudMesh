@@ -2,14 +2,16 @@ import CloudAccount from "../models/cloudAccount.model.js";
 
 // Register cloud account
 const createCloudAccount = async (userId, accountData) => {
-    const { provider, accountName, accountId, region } = accountData;
+    const { provider, accountName, accountId, region, roleArn, externalId } = accountData;
 
     const cloudAccount = new CloudAccount({
         userId,
         provider,
         accountName,
         accountId,
-        region
+        region,
+        roleArn,
+        externalId
     });
 
     await cloudAccount.save();

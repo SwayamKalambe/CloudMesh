@@ -6,9 +6,7 @@ import {
 } from "@aws-sdk/client-ec2";
 import { getAwsClientConfig } from "../config/awsClientConfig.js";
 
-const ec2Client = new EC2Client(getAwsClientConfig());
-
-const getAllPages = async (Command, resultKey) => {
+const getAllPages = async (ec2Client, Command, resultKey) => {
     const resources = [];
     let nextToken;
 
@@ -24,11 +22,12 @@ const getAllPages = async (Command, resultKey) => {
     return resources;
 };
 
-const getVPCResources = async () => {
+const getVPCResources = async (clientConfig = getAwsClientConfig()) => {
+    const ec2Client = new EC2Client(clientConfig);
     const [vpcs, subnets, securityGroups] = await Promise.all([
-        getAllPages(DescribeVpcsCommand, "Vpcs"),
-        getAllPages(DescribeSubnetsCommand, "Subnets"),
-        getAllPages(DescribeSecurityGroupsCommand, "SecurityGroups")
+        getAllPages(ec2Client, DescribeVpcsCommand, "Vpcs"),
+        getAllPages(ec2Client, DescribeSubnetsCommand, "Subnets"),
+        getAllPages(ec2Client, DescribeSecurityGroupsCommand, "SecurityGroups")
     ]);
 
     return {

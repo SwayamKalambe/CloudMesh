@@ -5,11 +5,12 @@ import {
     getCloudAccountById,
     deleteCloudAccount
 } from "../services/cloudAccount.service.js";
+import { verifyAwsRole } from "../services/awsRole.service.js";
 
 // Create cloud account
 const create = async (req, res) => {
     try {
-        const { provider, accountName, accountId, region } = req.body;
+        const { provider, accountName, accountId, region, roleArn, externalId } = req.body;
 
         if (
             !["aws", "gcp", "azure"].includes(provider) ||
@@ -24,26 +25,61 @@ const create = async (req, res) => {
             });
         }
 
+        if (provider === "aws") {
+            if (
+                typeof roleArn !== "string" ||
+                !/^arn:[^:]+:iam::\d{12}:role\/.+/.test(roleArn.trim()) ||
+                typeof externalId !== "string" ||
+                externalId.trim().length < 16
+            ) {
+                return res.status(400).json({
+                    success: false,
+                    message: "Provide a valid IAM role ARN and External ID"
+                });
+            }
+
+            const verification = await verifyAwsRole({
+                roleArn: roleArn.trim(),
+                externalId: externalId.trim(),
+                region
+            });
+
+            if (verification.accountId !== accountId.trim()) {
+                return res.status(400).json({
+                    success: false,
+                    message: "The role ARN belongs to a different AWS account"
+                });
+            }
+        }
+
         const cloudAccount = await createCloudAccount(
             req.user._id,
             {
                 provider,
                 accountName: accountName.trim(),
                 accountId: accountId.trim(),
-                region
+                region,
+                roleArn: provider === "aws" ? roleArn.trim() : undefined,
+                externalId: provider === "aws" ? externalId.trim() : undefined
             }
         );
+
+        const accountResponse = cloudAccount.toObject();
+        delete accountResponse.externalId;
 
         return res.status(201).json({
             success: true,
             message: "Cloud account created successfully",
-            data: { cloudAccount }
+            data: { cloudAccount: accountResponse }
         });
 
     } catch (error) {
-        return res.status(500).json({
+        console.error("Cloud account registration failed:", error.message);
+        return res.status(error.statusCode || (req.body?.provider === "aws" ? 400 : 500)).json({
             success: false,
-            message: "Failed to create cloud account"
+            message: error.statusCode ? error.message : req.body?.provider === "aws"
+                ? "Could not assume the role. Check the role ARN, trust policy, External ID, and read-only permissions."
+                : "Failed to create cloud account"
         });
     }
 };

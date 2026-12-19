@@ -4,9 +4,8 @@ import {
 } from "@aws-sdk/client-rds";
 import { getAwsClientConfig } from "../config/awsClientConfig.js";
 
-const rdsClient = new RDSClient(getAwsClientConfig());
-
-const getRDSInstances = async () => {
+const getRDSInstances = async (clientConfig = getAwsClientConfig()) => {
+    const rdsClient = new RDSClient(clientConfig);
     const instances = [];
     let marker;
 

@@ -22,7 +22,7 @@ const getInstanceMetrics = async (req, res) => {
     }
 
     try {
-        const metrics = await getEC2Metrics(instanceId, periodSeconds);
+        const metrics = await getEC2Metrics(instanceId, periodSeconds, req.awsClientConfig);
 
         return res.status(200).json({
             success: true,
@@ -50,7 +50,7 @@ const getBucketMetrics = async (req, res) => {
     }
 
     try {
-        const metrics = await getS3BucketMetrics(bucketName);
+        const metrics = await getS3BucketMetrics(bucketName, req.awsClientConfig);
         return res.status(200).json({
             success: true,
             message: "S3 CloudWatch metrics fetched successfully",

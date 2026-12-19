@@ -1,11 +1,13 @@
 import express from "express";
 
 import authenticate from "../middleware/auth.middleware.js";
-import { verifyConnection } from "../controllers/aws.controller.js";
+import resolveAwsAccount from "../middleware/awsAccount.middleware.js";
+import { verifyConnection, verifySourceConnection } from "../controllers/aws.controller.js";
 
 const router = express.Router();
 
-router.use(authenticate);
+router.get("/source-identity", authenticate, verifySourceConnection);
+router.use(authenticate, resolveAwsAccount);
 
 router.get("/verify", verifyConnection);
 
