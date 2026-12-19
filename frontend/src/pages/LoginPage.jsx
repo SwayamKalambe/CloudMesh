@@ -5,8 +5,9 @@ import Brand from '../components/Brand.jsx'
 export default function LoginPage({ onSignIn, onSignUp }) {
   const [mode, setMode] = useState('login')
   const [name, setName] = useState('')
-  const [email, setEmail] = useState(import.meta.env.DEV ? import.meta.env.VITE_LOGIN_EMAIL || '' : '')
-  const [password, setPassword] = useState(import.meta.env.DEV ? import.meta.env.VITE_LOGIN_PASSWORD || '' : '')
+  const canPrefillLogin = import.meta.env.DEV || import.meta.env.VITE_LOGIN_PREFILL === 'true'
+  const [email, setEmail] = useState(canPrefillLogin ? import.meta.env.VITE_LOGIN_EMAIL || '' : '')
+  const [password, setPassword] = useState(canPrefillLogin ? import.meta.env.VITE_LOGIN_PASSWORD || '' : '')
   const [showPassword, setShowPassword] = useState(false)
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState('')
