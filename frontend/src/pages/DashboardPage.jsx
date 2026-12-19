@@ -1,112 +1,196 @@
-import { ArrowRight, Cloud, CloudCog, Server, Sparkles } from 'lucide-react'
-import { useCloudResources } from '../hooks/useCloudResources.js'
+import { Boxes, Cloud, DollarSign, Server, Sparkles, TrendingUp } from 'lucide-react'
+import CloudChartCard from '../components/CloudChartCard.jsx'
+import CloudMetricCard from '../components/CloudMetricCard.jsx'
+import EChart from '../components/EChart.jsx'
 import { cloudThemes } from '../config/cloudTheme.js'
+import { demoProviders } from '../config/demoProviders.js'
+import { useCloudResources } from '../hooks/useCloudResources.js'
 
-const providers = [
-  {
-    id: 'aws', name: cloudThemes.aws.name,
-    description: 'Live inventory and CloudWatch metrics for your AWS account.',
-    icon: CloudCog,
-    color: cloudThemes.aws.accent,
-    label: 'Connected provider',
-  },
-  {
-    id: 'gcp', name: cloudThemes.gcp.name, label: 'Sample workspace',
-    description: 'Explore a sample cloud operations workspace and service inventory.',
-    icon: Cloud,
-    color: cloudThemes.gcp.accent,
-  },
-  {
-    id: 'azure', name: cloudThemes.azure.name, label: 'Sample workspace',
-    description: 'Preview Azure-style service health, usage, and resource metrics.',
-    icon: Cloud,
-    color: cloudThemes.azure.accent,
-  },
+const spendByProvider = [
+  { name: 'AWS', value: 8250, color: cloudThemes.aws.accent },
+  { name: 'Google Cloud', value: 4520, color: cloudThemes.gcp.accent },
+  { name: 'Azure', value: 4070, color: cloudThemes.azure.accent },
 ]
 
-export default function DashboardPage({ token, onOpenProvider }) {
+const monthlySpend = {
+  months: ['Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug'],
+  aws: [6420, 6810, 7050, 7380, 7910, 8250],
+  gcp: [3510, 3720, 3880, 4010, 4300, 4520],
+  azure: [3190, 3320, 3510, 3650, 3890, 4070],
+}
+
+function usd(value) {
+  return new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD', maximumFractionDigits: 0 }).format(value)
+}
+
+function buildSpendTrendOption() {
+  return {
+    color: [cloudThemes.aws.accent, cloudThemes.gcp.accent, cloudThemes.azure.accent],
+    animationDuration: 700,
+    tooltip: {
+      trigger: 'axis',
+      backgroundColor: '#111b2a',
+      borderColor: '#ffffff1a',
+      textStyle: { color: '#e2e8f0', fontSize: 11 },
+      valueFormatter: usd,
+    },
+    legend: {
+      top: 0,
+      right: 4,
+      itemWidth: 8,
+      itemHeight: 8,
+      textStyle: { color: '#94a3b8', fontSize: 10 },
+    },
+    grid: { left: 8, right: 12, top: 38, bottom: 8, containLabel: true },
+    xAxis: {
+      type: 'category',
+      boundaryGap: false,
+      data: monthlySpend.months,
+      axisLine: { lineStyle: { color: '#ffffff12' } },
+      axisTick: { show: false },
+      axisLabel: { color: '#64748b', fontSize: 10 },
+    },
+    yAxis: {
+      type: 'value',
+      axisLabel: { color: '#64748b', fontSize: 9, formatter: (value) => `$${value / 1000}k` },
+      splitLine: { lineStyle: { color: '#ffffff0b' } },
+    },
+    series: [
+      { name: 'AWS', type: 'line', smooth: true, showSymbol: false, data: monthlySpend.aws, lineStyle: { width: 2.5 }, areaStyle: { opacity: 0.07 } },
+      { name: 'Google Cloud', type: 'line', smooth: true, showSymbol: false, data: monthlySpend.gcp, lineStyle: { width: 2.5 }, areaStyle: { opacity: 0.06 } },
+      { name: 'Azure', type: 'line', smooth: true, showSymbol: false, data: monthlySpend.azure, lineStyle: { width: 2.5 }, areaStyle: { opacity: 0.06 } },
+    ],
+  }
+}
+
+function buildSpendSplitOption() {
+  return {
+    color: spendByProvider.map((provider) => provider.color),
+    animationDuration: 700,
+    tooltip: {
+      trigger: 'item',
+      backgroundColor: '#111b2a',
+      borderColor: '#ffffff1a',
+      textStyle: { color: '#e2e8f0', fontSize: 11 },
+      formatter: ({ name, value, percent }) => `${name}<br/>${usd(value)} (${percent}%)`,
+    },
+    legend: {
+      orient: 'vertical',
+      right: 0,
+      top: 'middle',
+      itemWidth: 8,
+      itemHeight: 8,
+      textStyle: { color: '#94a3b8', fontSize: 10 },
+    },
+    series: [{
+      name: 'Estimated monthly cost',
+      type: 'pie',
+      radius: ['48%', '72%'],
+      center: ['32%', '50%'],
+      label: { show: false },
+      itemStyle: { borderColor: '#101927', borderWidth: 3, borderRadius: 5 },
+      emphasis: { scale: true, scaleSize: 7 },
+      data: spendByProvider.map(({ name, value }) => ({ name, value })),
+    }],
+  }
+}
+
+function sumAvailable(values) {
+  const available = values.filter((value) => value !== null)
+  return available.length ? available.reduce((sum, value) => sum + value, 0) : null
+}
+
+function buildUsageOption(awsCounts) {
+  const gcpServices = demoProviders.gcp.services
+  const azureServices = demoProviders.azure.services
+  const sampleCount = (list, pattern) => list.find((service) => pattern.test(service.name))?.count ?? null
+  return {
+    color: [cloudThemes.aws.accent, cloudThemes.gcp.accent, cloudThemes.azure.accent],
+    animationDuration: 700,
+    tooltip: {
+      trigger: 'axis',
+      axisPointer: { type: 'shadow' },
+      backgroundColor: '#111b2a',
+      borderColor: '#ffffff1a',
+      textStyle: { color: '#e2e8f0', fontSize: 11 },
+      valueFormatter: (value) => value == null ? 'Unavailable' : `${value} resources`,
+    },
+    legend: {
+      top: 0,
+      right: 4,
+      itemWidth: 8,
+      itemHeight: 8,
+      textStyle: { color: '#94a3b8', fontSize: 10 },
+    },
+    grid: { left: 8, right: 12, top: 38, bottom: 8, containLabel: true },
+    xAxis: {
+      type: 'category',
+      data: ['Compute', 'Storage', 'Databases'],
+      axisLine: { lineStyle: { color: '#ffffff12' } },
+      axisTick: { show: false },
+      axisLabel: { color: '#64748b', fontSize: 9 },
+    },
+    yAxis: {
+      type: 'value',
+      minInterval: 1,
+      axisLabel: { color: '#64748b', fontSize: 9 },
+      splitLine: { lineStyle: { color: '#ffffff0b' } },
+    },
+    series: [
+      { name: 'AWS · live', type: 'bar', barMaxWidth: 18, itemStyle: { borderRadius: [4, 4, 0, 0] }, data: [sumAvailable([awsCounts.ec2, awsCounts.ecs, awsCounts.lambda]), sumAvailable([awsCounts.s3, awsCounts.ebs]), awsCounts.rds] },
+      { name: 'Google Cloud · sample', type: 'bar', barMaxWidth: 18, itemStyle: { borderRadius: [4, 4, 0, 0] }, data: [sampleCount(gcpServices, /compute engine/i), sampleCount(gcpServices, /cloud storage/i), sampleCount(gcpServices, /cloud sql/i)] },
+      { name: 'Azure · sample', type: 'bar', barMaxWidth: 18, itemStyle: { borderRadius: [4, 4, 0, 0] }, data: [sampleCount(azureServices, /virtual machines/i), sampleCount(azureServices, /blob storage/i), sampleCount(azureServices, /azure sql/i)] },
+    ],
+  }
+}
+
+export default function DashboardPage({ token }) {
   const { counts, loading } = useCloudResources(token)
-  const values = Object.values(counts).filter((count) => count !== null)
-  const total = values.length === Object.keys(counts).length
-    ? values.reduce((sum, count) => sum + count, 0)
+  const awsResourceValues = Object.values(counts).filter((count) => count !== null)
+  const awsTotal = awsResourceValues.length === Object.keys(counts).length
+    ? awsResourceValues.reduce((sum, count) => sum + count, 0)
     : null
+  const spendTotal = spendByProvider.reduce((sum, provider) => sum + provider.value, 0)
+  const spendTrendOption = buildSpendTrendOption()
+  const spendSplitOption = buildSpendSplitOption()
+  const usageOption = buildUsageOption(counts)
 
   return (
     <div id="overview" className="space-y-9">
-      <div>
-        <div className="mb-3 flex items-center gap-2 text-xs font-medium text-slate-500"><span className="h-1.5 w-1.5 rounded-full bg-emerald-400 shadow-[0_0_8px_#34d399]" />Cloud workspace</div>
-        <h1 className="text-3xl font-semibold tracking-[-0.035em] text-white sm:text-4xl">Your cloud landscape</h1>
-        <p className="mt-2 text-sm text-slate-500">Choose a provider to explore its monitored services and resource data.</p>
-      </div>
-
-      <section aria-labelledby="providers-heading">
-        <div className="mb-4"><h2 id="providers-heading" className="text-lg font-semibold text-white">Cloud providers</h2><p className="mt-1 text-xs text-slate-500">Provider-specific services stay organized as your workspace grows.</p></div>
-        <div className="grid gap-4 xl:grid-cols-3">
-          {providers.map((provider) => {
-            const Icon = provider.icon
-            return (
-              <button
-                key={provider.id}
-                type="button"
-                onClick={() => onOpenProvider(provider.id)}
-                className="group relative flex min-h-64 flex-col justify-between overflow-hidden rounded-3xl border border-white/[0.08] bg-gradient-to-br from-[#172131] via-[#131a28] to-[#101725] p-5 text-left transition hover:-translate-y-0.5 hover:border-white/[0.16] sm:p-6"
-              >
-                <div className="absolute -right-10 -top-16 h-52 w-52 rounded-full bg-white/[0.035] blur-3xl transition group-hover:bg-white/[0.06]" />
-                <div className="relative">
-                  <div className="flex items-center justify-between gap-3">
-                    <div className="grid h-11 w-11 place-items-center rounded-2xl border border-white/[0.1] bg-white/[0.04]" style={{ color: provider.color }}>
-                      <Icon size={21} />
-                    </div>
-                    {provider.id === 'aws'
-                      ? <span className="rounded-full border border-emerald-300/15 bg-emerald-300/[0.07] px-2.5 py-1 text-[10px] font-semibold text-emerald-200">LIVE</span>
-                      : <span className="inline-flex items-center gap-1 rounded-full border border-amber-300/15 bg-amber-300/[0.06] px-2.5 py-1 text-[10px] font-semibold text-amber-200"><Sparkles size={11} />SAMPLE</span>}
-                  </div>
-                  <p className="mt-5 text-[10px] font-semibold uppercase tracking-[0.18em]" style={{ color: provider.color }}>{provider.label || provider.name}</p>
-                  <h3 className="mt-1.5 text-xl font-semibold text-white">{provider.name}</h3>
-                  <p className="mt-2 text-xs leading-5 text-slate-400">{provider.description}</p>
-                </div>
-                <div className="relative mt-6 flex items-center justify-between border-t border-white/[0.07] pt-4 text-xs font-semibold text-slate-300">
-                  <span>{provider.id === 'aws' ? 'Open live services' : 'Explore sample workspace'}</span>
-                  <ArrowRight size={15} className="transition group-hover:translate-x-1" style={{ color: provider.color }} />
-                </div>
-              </button>
-            )
-          })}
+      <section className="relative overflow-hidden rounded-3xl border border-white/[0.08] bg-gradient-to-br from-[#142033] via-[#101927] to-[#101725] p-6 sm:p-8">
+        <div className="absolute -right-12 -top-24 h-72 w-72 rounded-full blur-[100px]" style={{ backgroundColor: `${cloudThemes.gcp.accent}18` }} />
+        <div className="relative flex flex-col justify-between gap-6 xl:flex-row xl:items-end">
+          <div>
+            <div className="mb-3 flex items-center gap-2 text-xs font-medium text-slate-400"><span className="h-1.5 w-1.5 rounded-full bg-emerald-400 shadow-[0_0_8px_#34d399]" />Cloud workspace</div>
+            <h1 className="text-3xl font-semibold tracking-[-0.035em] text-white sm:text-4xl">Your cloud landscape</h1>
+            <p className="mt-2 max-w-2xl text-sm leading-6 text-slate-400">Compare estimated spend and resource usage across AWS, Google Cloud, and Azure.</p>
+          </div>
+          <span className="relative inline-flex w-fit items-center gap-2 rounded-full border border-amber-300/15 bg-amber-300/[0.07] px-3 py-2 text-[10px] font-semibold uppercase tracking-[0.12em] text-amber-200"><Sparkles size={12} />Cost data · sample</span>
         </div>
       </section>
 
-      <section>
-        <div className="rounded-2xl border border-white/[0.07] bg-[#101927] p-5 sm:p-6">
-          <div className="flex items-center gap-3">
-            <div className="grid h-10 w-10 place-items-center rounded-xl bg-orange-300/[0.08]" style={{ color: cloudThemes.aws.accent }}>
-              <Server size={18} />
-            </div>
-            <div>
-              <p className="text-sm font-semibold text-slate-100">AWS resource inventory</p>
-              <p className="mt-1 text-xs text-slate-500">Live count from monitored services</p>
-            </div>
-          </div>
-
-          <div className="mt-6 flex items-end justify-between gap-3">
-            <p className="text-4xl font-semibold tracking-tight text-white">
-              {loading ? '—' : total === null ? 'Partial' : total.toLocaleString()}
-            </p>
-            <button
-              type="button"
-              onClick={() => onOpenProvider('aws')}
-              className="inline-flex items-center gap-2 text-xs font-semibold transition hover:brightness-125"
-              style={{ color: cloudThemes.aws.accent }}
-            >
-              Explore AWS <ArrowRight size={14} />
-            </button>
-          </div>
-
-          <div className="mt-5 h-px bg-white/[0.06]" />
-          <p className="mt-4 text-xs text-slate-600">
-            {values.length} of {Object.keys(counts).length} service counts available
-          </p>
-        </div>
+      <section aria-label="Cross-cloud cost and usage summary" className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+        <CloudMetricCard label="Estimated monthly spend" value={usd(spendTotal)} detail="Illustrative sample across 3 clouds" icon={DollarSign} accent="#34d399" />
+        <CloudMetricCard label="AWS resources" value={loading ? '—' : awsTotal === null ? 'Partial' : awsTotal.toLocaleString()} detail={`${awsResourceValues.length} of ${Object.keys(counts).length} services available`} icon={Server} accent={cloudThemes.aws.accent} />
+        <CloudMetricCard label="Cloud providers" value="3" detail="AWS · Google Cloud · Azure" icon={Cloud} accent={cloudThemes.gcp.accent} />
+        <CloudMetricCard label="Cost change" value="+6.8%" detail="Sample month-over-month trend" icon={TrendingUp} accent={cloudThemes.azure.accent} />
       </section>
+
+      <section aria-label="Cloud cost charts" className="grid gap-4 xl:grid-cols-[1.35fr_0.85fr]">
+        <CloudChartCard title="Monthly cost trend" subtitle="Illustrative six-month spend by provider" icon={TrendingUp} accent="#34d399">
+          <EChart option={spendTrendOption} height={285} />
+        </CloudChartCard>
+        <CloudChartCard title="Spend by provider" subtitle="Illustrative current-month allocation" icon={DollarSign} accent="#34d399">
+          <EChart option={spendSplitOption} height={285} />
+        </CloudChartCard>
+      </section>
+
+      <CloudChartCard title="Resource usage by provider" subtitle="Resource counts by category · AWS live, GCP and Azure sample" icon={Boxes} accent={cloudThemes.gcp.accent}>
+        <EChart option={usageOption} height={260} />
+      </CloudChartCard>
+
+      <div className="flex items-start gap-2.5 rounded-xl border border-amber-300/[0.12] bg-amber-300/[0.035] p-4 text-xs leading-5 text-slate-500"><Sparkles size={14} className="mt-0.5 shrink-0 text-amber-300" /><p><span className="font-semibold text-amber-200">Sample billing:</span> Cost values and trends are illustrative because billing integrations are not connected. AWS inventory counts are live; GCP and Azure usage counts are sample data.</p></div>
+
     </div>
   )
 }

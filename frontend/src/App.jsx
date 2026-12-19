@@ -61,7 +61,7 @@ function App() {
 
   return (
     <AppLayout user={user} onSignOut={handleSignOut} page={page} onNavigate={navigate}>
-      {page === 'overview' && <DashboardPage token={token} onOpenProvider={navigate} />}
+      {page === 'overview' && <DashboardPage token={token} />}
       {page === 'aws' && <AWSPage token={token} onBack={() => navigate('overview')} onOpenCloudWatch={() => navigate('cloudwatch')} onOpenService={(service) => navigate(`service:${service}`)} />}
       {(page === 'gcp' || page === 'azure') && <DemoProviderPage key={page} providerKey={page} token={token} onBack={() => navigate('overview')} />}
       {page === 'cloudwatch' && <CloudWatchPage token={token} onBack={() => navigate('aws')} />}
